@@ -1,0 +1,30 @@
+# dependencies
+node_modules
+/.pnp
+.pnp.*
+
+# next.js
+.next
+out
+/build
+
+# database
+*.db
+*.db-wal
+*.db-shm
+
+# env
+.env
+.env*.local
+
+# testing
+/coverage
+
+# misc
+.DS_Store
+*.pem
+*.tsbuildinfo
+next-env.d.ts
+
+# workspace attachment staging (not part of git repo)
+uploads/
