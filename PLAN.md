@@ -365,6 +365,60 @@ npm run build
 - [x] No unasked product scope (no chat, auth, profile editing, dark/light toggle).
 - [x] All 5 Non-Negotiables preserved (re-verified via `npx vitest run`).
 
+---
+
+## Phase 7 — README, Deployment & End-to-End Smoke Test
+
+Status: **COMPLETE (Local Production Verified — Deployed URL Awaiting User Deploy)**
+
+### 1. Files to Create / Touch
+- `public/screenshots/discover-deck.png` (created — clean production-build 390×844 screenshot of Discover deck)
+- `public/screenshots/mid-drag-like.png` (created — clean production-build 390×844 screenshot of mid-drag card with `LIKE` stamp)
+- `public/screenshots/match-overlay.png` (created — clean production-build 390×844 screenshot of `"It's a match!"` overlay)
+- `public/screenshots/matches-grid.png` (created — clean production-build 390×844 screenshot of Matches 2-column grid + badge)
+- `public/screenshots/deck-empty.png` (created — clean production-build 390×844 screenshot of Discover empty state)
+- `README.md` (replaced — full engineering README in exact required section order):
+  1. One-line pitch
+  2. Live demo link (live URL if provided, or clean placeholder ready for user's Render/Railway URL)
+  3. 20-second GIF placeholder
+  4. Screenshots (`public/screenshots/*.png`)
+  5. Local setup (copy-paste `npm install` then `npm run dev` from repo root — zero `cd` into a subfolder)
+  6. Architecture diagram (ASCII showing Feed read path & atomic Swipe reciprocity gate)
+  7. API reference with exact request/response JSON examples (`GET /api/feed`, `POST /api/swipe`, `GET /api/matches`, `POST /api/reset`)
+  8. **How privacy is enforced** (three explicit bullets: separate `incoming_likes` table; 8-key allow-list; identical non-match responses)
+  9. Data model (all 4 SQLite tables, keys, constraints, WAL mode)
+  10. Tests and what they cover (`npm test` — all 9 Vitest tests documented)
+  11. **Deployment** (explicitly rejecting read-only Vercel for SQLite and documenting attached-disk deployment on Render / Railway using `COY_DB_PATH=/data/coy.db`)
+  12. Limitations
+  13. What I'd do next
+
+### 2. Commands to Run During Build
+- No new npm packages added to `package.json`.
+
+### 3. Verification / Acceptance Commands
+```bash
+# 1. Full test suite, typecheck, and production build at HEAD
+npx tsc --noEmit
+npm test
+npm run build
+
+# 2. Production server (`npm run start`) end-to-end smoke test & clean screenshots:
+#    - Capture production 390x844 screenshots into public/screenshots/
+#    - Smoke flow: reset -> swipe 3 cards (u01 pass, u02 one-sided like, u03 mutual like) ->
+#      reload -> confirm swiped cards do NOT return (29 remaining) AND match (Kabir) persists
+#    - Verify README table of contents / section headings in exact required order
+#    - If user provides a live deployed URL (Render / Railway), run the identical Playwright + curl
+#      smoke test and feed screenshot against the DEPLOYED URL as well; otherwise record under UNVERIFIED
+#      until user triggers deployment (per guardrail: deployment signup/publish is user-triggered).
+```
+
+### 4. Scope Boundary Confirmation
+- [x] Zero `git` commands executed.
+- [x] Zero hosting signups or external deploys triggered by agent (user triggers deployment per guardrail).
+- [x] No extra root config files added outside the allowed root file list.
+- [x] All 5 Non-Negotiables preserved.
+
+
 
 
 

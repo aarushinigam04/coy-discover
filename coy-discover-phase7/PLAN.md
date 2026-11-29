@@ -253,5 +253,173 @@ npm run build
 - [x] Plain `<img>` only (no `next/image`).
 - [x] Exclusion remains SQL-driven in `/api/feed` (no client-side "seen" list).
 
+---
+
+## Phase 5 — Match Overlay, Matches View, Empty State & Tab Badge
+
+Status: **COMPLETE AND VERIFIED**
+
+### 1. Files to Create / Touch
+- `components/MatchOverlay.tsx` (created):
+  - Full-screen dark frosted overlay (`role="dialog"`, `aria-modal="true"`), triggered **only** when `POST /api/swipe` returns `{ matched: true, match }`.
+  - Displays both avatars (the logged-in user's avatar is a client constant matching the seeded user) bridged by a heart icon, **"It's a match!"**, the matched person's name, and shared interests chips if any exist.
+  - **"Say hi"** button showing a non-chat stub toast, and **"Keep swiping"** button (plus `Escape` key) to close.
+  - Plain `<img>` tags; respects `prefers-reduced-motion`.
+- `components/MatchesList.tsx` (created):
+  - Fetches `GET /api/matches` (`cache: "no-store"`).
+  - Two-column grid (`grid-cols-2`) of matched profiles showing portrait, name, age, and relative matched-at time (`Just now`, `2m ago`, `3h ago`, etc.).
+  - Tapping a card opens a bottom detail sheet showing full portrait, name, age, college/city, bio, shared interests, and all interests.
+  - Empty state clearly restating Coy's double-blind product promise (*nobody learns who liked them unless it's mutual*), plus a CTA back to Discover.
+  - Loading skeleton (2-column card placeholders) and error state with Retry button.
+- `components/TabBar.tsx` (modified):
+  - Accepts `matchCount?: number` and renders a numeric badge on the **Matches** tab when `matchCount > 0`.
+- `components/DiscoverDeck.tsx` (modified):
+  - Adds optional `onReset?: () => void` callback (to sync TabBar badge after demo reset) and `keyboardDisabled?: boolean` (to pause arrow-key swiping while `MatchOverlay` is open).
+- `app/page.tsx` (modified):
+  - Holds `activeMatch` and `matchCount` state; fetches `/api/matches` on mount and whenever `activeTab` changes (plus on new match / deck reset).
+  - Mounts `<MatchesList />` in the Matches tab and `<MatchOverlay />` when `activeMatch !== null`.
+
+### 2. Commands to Run During Build
+- No new npm packages added to `package.json`.
+
+### 3. Verification / Acceptance Commands
+```bash
+# 1. Typecheck, backend tests, production build
+npx tsc --noEmit
+npx vitest run
+npm run build
+
+# 2. Headless Chromium verification at 390x844 against localhost:3000:
+#    - Reset demo deck via POST /api/reset
+#    - Swipe right on non-liker u01 (Aarav) -> verify NO MatchOverlay appears; capture screenshot proving difference
+#    - Pass u02 (Ananya), then swipe right on seeded liker u03 (Kabir) -> verify MatchOverlay appears ("It's a match!", Kabir, shared interests, both avatars); test "Say hi" stub toast; capture screenshot
+#    - Click "Keep swiping", verify TabBar Matches badge shows "1"
+#    - Switch to Matches tab -> verify 2-column grid lists Kabir with age & relative time; capture screenshot
+#    - Tap Kabir's card -> verify detail sheet opens with bio, IIT Delhi · Delhi, and shared interests; capture screenshot
+#    - Reload page -> switch to Matches tab -> verify Kabir is STILL listed and badge is still "1"
+#    - Return to Discover, swipe remaining 29 cards to empty state -> capture empty-state screenshot -> click "Reset demo deck" -> verify 32 profiles return and badge resets to 0
+#    - Assert zero console errors and zero uncaught page errors
+```
+
+### 4. Scope Boundary Confirmation
+- [x] Zero `git` commands executed.
+- [x] No real chat built ("Say hi" is a stub toast only).
+- [x] MatchOverlay triggers exclusively from `POST /api/swipe` returning `matched: true`.
+- [x] Plain `<img>` only (no `next/image`).
+
+---
+
+## Phase 6 — Polish & Edge Cases
+
+Status: **COMPLETE AND VERIFIED**
+
+### 1. Files to Create / Touch
+- `app/layout.tsx` (modified):
+  - Inline `#08080c` background on `<html>`/`<body>` to prevent any white flash on first paint.
+  - Complete `metadata` with page title, description, `openGraph`, and `twitter` summary_large_image metadata.
+- `app/icon.svg` (created) & `app/favicon.ico` (updated):
+  - Custom Coy obsidian + coral mark replacing the starter Next.js triangle favicon.
+- `app/opengraph-image.tsx` (created):
+  - Next.js 15 `ImageResponse` (`next/og`) 1200×630 Open Graph card presenting Coy Discover & its double-blind privacy promise (auto-wired into `<meta property="og:image">`).
+- `app/not-found.tsx` (created):
+  - Branded dark 404 page with a link back to Discover (`/`).
+- `app/error.tsx` (created):
+  - Branded `"use client"` error boundary with retry (`reset()`) action.
+- `components/TabBar.tsx` (modified):
+  - Adds `badgeLoading?: boolean` prop rendering a subtle pulsing badge skeleton on initial load before `/api/matches` resolves.
+- `components/SwipeCard.tsx` (modified):
+  - Ensures snap-back spring also collapses under `prefers-reduced-motion: reduce`.
+  - Refines responsive spacing so long 3-line clamped bios + wrapped interests never overflow at 360px width.
+- `components/DiscoverDeck.tsx` (modified):
+  - Keeps `✕`/`♥` buttons and keyboard shortcuts locked while `POST /api/swipe` is in flight (not only during the 280ms fly-off) alongside the `decided` ref guard, guaranteeing rapid multi-clicks can produce at most one swipe row.
+  - Responsive spacing so action buttons never collide with the TabBar at 360px, 390px, or 430px.
+- `components/MatchesList.tsx` (modified):
+  - Polish relative-time phrasing (`"Matched just now"`, `"Matched yesterday"`).
+- `app/page.tsx` (modified):
+  - Wraps app shell in Framer Motion `<MotionConfig reducedMotion="user">`.
+  - Tracks initial `badgeLoading` state for `TabBar` skeleton.
+  - Applies top safe-area inset (`env(safe-area-inset-top)`) on the header alongside bottom safe-area inset on `TabBar`.
+
+### 2. Commands to Run During Build
+- No new npm packages added to `package.json` (`next/og` is built into Next.js 15).
+
+### 3. Verification / Acceptance Commands
+```bash
+# 1. Typecheck, backend tests, production build
+npx tsc --noEmit
+npx vitest run
+npm run build
+
+# 2. Headless Chromium verification against localhost:3000:
+#    - Screenshots at 360x780, 390x844, and 430x932 widths; assert zero horizontal overflow and action buttons strictly above TabBar (btn.bottom <= tabBar.top)
+#    - Emulate Slow 3G (CDP Network.emulateNetworkConditions + delayed /api/feed & /api/matches) and screenshot loading skeletons (feed skeleton + TabBar badge skeleton)
+#    - Rapidly click ♥ button 5 times in quick succession on u03 (seeded liker), then inspect GET /api/matches and query coy.db swipes count proving EXACTLY ONE swipe row and ONE match row
+#    - Emulate prefers-reduced-motion: reduce, verify app swipes cleanly with animations collapsed and buttons/keyboard still work
+#    - Verify custom /not-found route renders 404 surface, /opengraph-image returns 200 image/png, and /api/feed error surface renders with retry button when /api/feed returns 500
+#    - Assert zero unexpected console errors and zero page errors
+```
+
+### 4. Scope Boundary Confirmation
+- [x] Zero `git` commands executed.
+- [x] No new npm packages added.
+- [x] No unasked product scope (no chat, auth, profile editing, dark/light toggle).
+- [x] All 5 Non-Negotiables preserved (re-verified via `npx vitest run`).
+
+---
+
+## Phase 7 — README, Deployment & End-to-End Smoke Test
+
+Status: **COMPLETE (Local Production Verified — Deployed URL Awaiting User Deploy)**
+
+### 1. Files to Create / Touch
+- `public/screenshots/discover-deck.png` (created — clean production-build 390×844 screenshot of Discover deck)
+- `public/screenshots/mid-drag-like.png` (created — clean production-build 390×844 screenshot of mid-drag card with `LIKE` stamp)
+- `public/screenshots/match-overlay.png` (created — clean production-build 390×844 screenshot of `"It's a match!"` overlay)
+- `public/screenshots/matches-grid.png` (created — clean production-build 390×844 screenshot of Matches 2-column grid + badge)
+- `public/screenshots/deck-empty.png` (created — clean production-build 390×844 screenshot of Discover empty state)
+- `README.md` (replaced — full engineering README in exact required section order):
+  1. One-line pitch
+  2. Live demo link (live URL if provided, or clean placeholder ready for user's Render/Railway URL)
+  3. 20-second GIF placeholder
+  4. Screenshots (`public/screenshots/*.png`)
+  5. Local setup (copy-paste `npm install` then `npm run dev` from repo root — zero `cd` into a subfolder)
+  6. Architecture diagram (ASCII showing Feed read path & atomic Swipe reciprocity gate)
+  7. API reference with exact request/response JSON examples (`GET /api/feed`, `POST /api/swipe`, `GET /api/matches`, `POST /api/reset`)
+  8. **How privacy is enforced** (three explicit bullets: separate `incoming_likes` table; 8-key allow-list; identical non-match responses)
+  9. Data model (all 4 SQLite tables, keys, constraints, WAL mode)
+  10. Tests and what they cover (`npm test` — all 9 Vitest tests documented)
+  11. **Deployment** (explicitly rejecting read-only Vercel for SQLite and documenting attached-disk deployment on Render / Railway using `COY_DB_PATH=/data/coy.db`)
+  12. Limitations
+  13. What I'd do next
+
+### 2. Commands to Run During Build
+- No new npm packages added to `package.json`.
+
+### 3. Verification / Acceptance Commands
+```bash
+# 1. Full test suite, typecheck, and production build at HEAD
+npx tsc --noEmit
+npm test
+npm run build
+
+# 2. Production server (`npm run start`) end-to-end smoke test & clean screenshots:
+#    - Capture production 390x844 screenshots into public/screenshots/
+#    - Smoke flow: reset -> swipe 3 cards (u01 pass, u02 one-sided like, u03 mutual like) ->
+#      reload -> confirm swiped cards do NOT return (29 remaining) AND match (Kabir) persists
+#    - Verify README table of contents / section headings in exact required order
+#    - If user provides a live deployed URL (Render / Railway), run the identical Playwright + curl
+#      smoke test and feed screenshot against the DEPLOYED URL as well; otherwise record under UNVERIFIED
+#      until user triggers deployment (per guardrail: deployment signup/publish is user-triggered).
+```
+
+### 4. Scope Boundary Confirmation
+- [x] Zero `git` commands executed.
+- [x] Zero hosting signups or external deploys triggered by agent (user triggers deployment per guardrail).
+- [x] No extra root config files added outside the allowed root file list.
+- [x] All 5 Non-Negotiables preserved.
+
+
+
+
 
 
