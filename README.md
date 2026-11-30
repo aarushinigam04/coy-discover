@@ -6,15 +6,8 @@ Swipe-based profile discovery with **double-blind matching** — nobody learns w
 
 ## Live Demo
 
-- **Live URL:** _[Pending deployment — see Deployment below for Render / Railway persistent-disk setup]_
+- **Live URL:** [https://coy-discover-cf8u.onrender.com](https://coy-discover-cf8u.onrender.com) *(hosted on Render — first request after idle may take ~30–50s to wake the instance)*
 - **Repository:** [https://github.com/aarushinigam04/coy-discover](https://github.com/aarushinigam04/coy-discover)
-
----
-
-## 20-Second Demo GIF
-
-<!-- Replace this placeholder with a 20-second screen recording showing: drag swipe -> DevTools Network 8-key check -> mutual match overlay -> Matches tab -> reload persistence -->
-> _[20-second demo GIF placeholder — record at 390×844 showing drag swipe, DevTools Network tab inspection of `GET /api/feed`, mutual match overlay, Matches persistence across reload, and empty-state reset.]_
 
 ---
 
