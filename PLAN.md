@@ -418,6 +418,37 @@ npm run build
 - [x] No extra root config files added outside the allowed root file list.
 - [x] All 5 Non-Negotiables preserved.
 
+---
+
+## Phase 8 — Adversarial Privacy Audit
+
+Status: **COMPLETE AND VERIFIED (8/8 PASS — 0 EXPLOITS)**
+
+### 1. Files Touched
+- `PLAN.md` (updated with Phase 8 plan and verified audit status)
+- Application code (`lib/*`, `app/api/**`, `components/*`, `__tests__/api.test.ts`): **unchanged** — zero exploits discovered across all 8 required checks + bonus probes (Chromium DevTools storage/DOM scan, SSR HTML scan, `.next/static/` client JS bundle scan, retroactive pass-then-like probe, SQLi/self-swipe/extra-field probes, and 5× concurrent race-condition probe).
+
+### 2. Commands Run During Audit (Adversarial — Goal: Break the Build)
+1. **Build & launch production server:** `npx tsc --noEmit` (exit 0), `npm test` (9/9 passed), `npm run build` (0 warnings) + detached `npm run start` (PID 2114, later restarted cleanly as PID 2410).
+2. **Check 1 — `/api/feed` wire & DevTools inspection:** Captured live `GET /api/feed` via Chromium DevTools network listener on `GET /` and direct `curl` across all 32 profiles; verified exact 8 profile keys, `Cache-Control: no-store`, zero suspicious keys/substrings, zero leaks in SSR HTML / DOM / `localStorage` / `sessionStorage` / cookies.
+3. **Check 2 — `POST /api/swipe` differential body & status diff:** `curl /api/swipe` on seeded liker (`u03`) vs non-liker (`u01`) with `pass`, one-sided `like` on non-liker (`u02`), and retroactive `like` on passed liker (`u03`); all byte-identical `HTTP 200 {"matched":false}`.
+4. **Check 3 — Duplicate swipe & duplicate match check:** Duplicate sequential swipes on `u06` (liker) and `u04` (non-liker) plus 5× parallel race-condition requests on `u10` (liker); strictly 1 swipe row and 1 match row in `/api/matches` and SQLite.
+5. **Check 4 — Unknown ID, self-swipe, SQLi & missing/invalid direction probes:** `u999`, `me`, SQLi payload, empty string, and injected `likedMe: true` all returned `HTTP 200 {"matched":false}`; missing/invalid `direction`, malformed JSON, non-object JSON, and non-string `targetId` all returned `HTTP 400` identically across liker, non-liker, and unknown IDs before touching SQLite.
+6. **Check 5 — `remaining` counter side-channel test:** Verified identical `-1` decrement after passing liker (`u03`), passing non-liker (`u01`), liking non-liker (`u02`), and liking liker (`u06`), and `0` decrement on unknown/duplicate swipes.
+7. **Check 6 — Exhaustive `incoming_likes` & privacy-term grep:** Verified strictly ONE read site (`lib/repo.ts:144`) in the entire codebase and zero matches in `.next/static/` client JS bundles.
+8. **Check 7 — Endpoint & SQL join audit:** Verified strictly 4 API routes (`feed`, `matches`, `reset`, `swipe`), `HTTP 404` on `/api/likes` & `/api/incoming-likes`, zero SQL outside `lib/`, and zero `JOIN`s involving `incoming_likes`.
+9. **Check 8 — Full server restart persistence & seed idempotency:** Stopped PID 2114, launched PID 2410 against the same `coy.db`; verified identical `remaining: 27`, excluded swiped IDs, persisted matches (`m_me_u10`, `m_me_u06`), and non-duplicated table counts (`profiles: 33`, `incoming_likes: 9`, `swipes: 5`, `matches: 2`). Reset demo DB cleanly afterward.
+
+### 3. Verification / Acceptance Output
+- Raw pasted outputs for all 8 adversarial probes recorded in Phase 8 report.
+- Verdict: **8/8 PASS, 0 EXPLOITED**.
+
+### 4. Scope Boundary Confirmation
+- [x] Zero `git` commands executed.
+- [x] Zero unasked feature additions (strictly audit; zero code mutations required).
+- [x] All 5 Non-Negotiables verified adversarially.
+
+
 
 
 
